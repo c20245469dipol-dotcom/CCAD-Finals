@@ -148,7 +148,9 @@ class SupportTicketControllerTest extends TestCase
             ->has('categories', 1)
             ->has('technicians', 1)
             ->has('allTickets', 1)
-            ->has('recentTickets', 1));
+            ->has('recentTickets', 1)
+            ->where('allTickets.0.department', 'IT')
+            ->where('allTickets.0.resolvedAt', null));
     }
 
     public function test_ticket_can_be_resolved_from_the_dashboard_and_updates_the_counts(): void

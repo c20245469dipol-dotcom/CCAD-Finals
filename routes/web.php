@@ -26,12 +26,14 @@ Route::middleware(['auth'])->group(function () {
                 'technicianId' => $ticket->technician_id,
                 'category' => $ticket->category?->name ?? 'Uncategorized',
                 'employee' => $ticket->employee?->name ?? 'Unknown employee',
+                'department' => $ticket->employee?->department?->name,
                 'technician' => $ticket->technician?->name,
                 'description' => $ticket->ticket_description,
                 'resolutionNotes' => $ticket->resolution_notes,
                 'priority' => $ticket->priority_level,
                 'status' => $ticket->ticket_status,
                 'createdAt' => $ticket->created_at?->format('M j, Y h:i A'),
+                'resolvedAt' => $ticket->resolved_at?->format('M j, Y h:i A'),
             ]);
 
         return Inertia::render('dashboard', [

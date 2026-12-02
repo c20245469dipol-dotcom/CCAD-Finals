@@ -3,29 +3,36 @@ import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Bell,
     BriefcaseBusiness,
+    Building2,
+    CalendarDays,
     CheckCircle2,
     ChevronDown,
+    ChevronRight,
     CircleAlert,
     Clock3,
+    Headset,
     LayoutGrid,
     Plus,
+    Search,
+    Tag,
     Ticket,
     UserCog,
+    UserRound,
     Users,
-    Wrench,
+    X,
 } from 'lucide-react';
 import { useState } from 'react';
 
 const navItems = [
-    { label: 'Dashboard', active: true, icon: LayoutGrid },
-    { label: 'My Tickets', icon: Ticket },
+    { label: 'Dashboard', icon: LayoutGrid },
+    { label: 'Tickets', icon: Ticket },
     { label: 'Employees', icon: Users },
     { label: 'Departments', icon: BriefcaseBusiness },
-    { label: 'Categories', icon: Wrench },
+    { label: 'Categories', icon: Tag },
     { label: 'Technicians', icon: UserCog },
 ];
 
-type TicketFilter = 'All' | 'Open' | 'Resolved' | 'High Priority';
+type TicketFilter = 'All' | 'Open' | 'In Progress' | 'Resolved' | 'Closed' | 'High Priority';
 type DashboardTicket = {
     id: number;
     employeeId?: number;
@@ -33,12 +40,14 @@ type DashboardTicket = {
     technicianId?: number | null;
     category: string;
     employee?: string;
+    department?: string | null;
     technician?: string | null;
     description?: string;
     resolutionNotes?: string | null;
     priority: string;
     status: string;
     createdAt: string | null;
+    resolvedAt?: string | null;
 };
 type TicketFormData = {
     employee_id: string;
@@ -90,7 +99,7 @@ const statusStyles: Record<string, string> = {
 };
 
 export default function Dashboard() {
-    const { auth, ticketStats, recentTickets, allTickets, employees, departments, categories, technicians } = usePage<DashboardPageProps>().props;
+    const { auth, ticketStats, allTickets, employees, departments, categories, technicians } = usePage<DashboardPageProps>().props;
     const user = auth.user;
     const initials = user.name
         .split(/\s+/)
@@ -102,6 +111,7 @@ export default function Dashboard() {
     const [activePage, setActivePage] = useState<(typeof navItems)[number]['label']>('Dashboard');
     const [ticketFilter, setTicketFilter] = useState<TicketFilter>('All');
     const [selectedTicketId, setSelectedTicketId] = useState<number | null>(null);
+    const [searchQuery, setSearchQuery] = useState('');
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
     const [addTicketOpen, setAddTicketOpen] = useState(false);
     const [addEmployeeOpen, setAddEmployeeOpen] = useState(false);
@@ -128,12 +138,39 @@ export default function Dashboard() {
         name: '',
     });
     const visibleTickets = allTickets.filter((ticket) => {
-        if (ticketFilter === 'Open') return ticket.status === 'Open';
-        if (ticketFilter === 'Resolved') return ticket.status === 'Resolved';
-        if (ticketFilter === 'High Priority') return ticket.priority === 'High';
-        return true;
+        const matchesFilter =
+            ticketFilter === 'All' || (ticketFilter === 'High Priority' ? ticket.priority === 'High' : ticket.status === ticketFilter);
+        const searchText = [
+            ticket.id,
+            ticket.category,
+            ticket.employee,
+            ticket.department,
+            ticket.technician,
+            ticket.description,
+            ticket.priority,
+            ticket.status,
+        ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+
+        return matchesFilter && searchText.includes(searchQuery.trim().toLowerCase());
     });
     const selectedTicket = allTickets.find((ticket) => ticket.id === selectedTicketId);
+    const dashboardTicket =
+        (selectedTicket && visibleTickets.some((ticket) => ticket.id === selectedTicket.id) ? selectedTicket : null) ?? visibleTickets[0] ?? null;
+    const statCards: { label: string; value: number; icon: typeof Ticket; tone: string; filter: TicketFilter }[] = [
+        { label: 'Total Tickets', value: ticketStats.total, icon: Ticket, tone: 'bg-blue-50 text-blue-600', filter: 'All' },
+        { label: 'Open', value: ticketStats.open, icon: Clock3, tone: 'bg-amber-50 text-amber-600', filter: 'Open' },
+        { label: 'Resolved', value: ticketStats.resolved, icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-600', filter: 'Resolved' },
+        {
+            label: 'High Priority',
+            value: ticketStats.highPriority,
+            icon: CircleAlert,
+            tone: 'bg-rose-50 text-rose-600',
+            filter: 'High Priority',
+        },
+    ];
     const openTicket = (ticket: DashboardTicket) => {
         updateForm.setData({
             technician_id: ticket.technicianId?.toString() ?? '',
@@ -147,249 +184,426 @@ export default function Dashboard() {
     return (
         <>
             <Head title="Dashboard" />
-            <div className="flex min-h-screen bg-[#ebf3ff] text-slate-800">
-                <aside className="flex w-[260px] flex-col bg-[#233b77] px-6 py-7 text-white shadow-[0_0_35px_rgba(35,59,119,0.18)]">
-                    <button type="button" onClick={() => setActivePage('Dashboard')} className="mb-8 flex items-center gap-3 px-2 text-left">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-2xl shadow-inner shadow-white/10">
-                            <Bell className="h-6 w-6" />
+            <div className="flex min-h-screen bg-[#f4f7fc] text-[#17233d]">
+                <aside className="sticky top-0 flex h-screen w-[76px] shrink-0 flex-col bg-[#102447] px-2 py-5 text-white shadow-xl md:w-[88px] xl:w-[220px] xl:px-4">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setActivePage('Dashboard');
+                            setSelectedTicketId(null);
+                        }}
+                        className="mb-8 flex items-center justify-center gap-3 rounded-xl px-1 py-2 text-left xl:justify-start xl:px-2"
+                        aria-label="IT Helpdesk dashboard"
+                    >
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2563eb] text-white shadow-lg shadow-blue-950/25">
+                            <Headset className="h-5 w-5" />
                         </div>
-                        <div className="text-2xl font-bold">IT Helpdesk</div>
+                        <span className="hidden text-lg font-bold tracking-tight xl:block">IT Helpdesk</span>
                     </button>
 
-                    <nav className="space-y-2">
+                    <nav className="space-y-1.5">
                         {navItems.map(({ label, icon: Icon }) => (
                             <button
                                 key={label}
                                 type="button"
+                                title={label}
                                 onClick={() => {
                                     setActivePage(label);
                                     setSelectedTicketId(null);
                                 }}
-                                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-base font-medium transition ${
+                                className={`flex w-full items-center justify-center gap-3 rounded-xl px-2.5 py-3 text-left text-sm font-medium transition xl:justify-start xl:px-3 ${
                                     activePage === label
-                                        ? 'bg-[#4b78d8] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]'
-                                        : 'text-slate-200 hover:bg-white/5'
+                                        ? 'bg-[#2563eb] text-white shadow-lg shadow-blue-950/20'
+                                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
                                 }`}
                             >
-                                <Icon className="h-5 w-5" />
-                                <span>{label}</span>
+                                <Icon className="h-[18px] w-[18px] shrink-0" />
+                                <span className="hidden xl:block">{label}</span>
                             </button>
                         ))}
                     </nav>
                 </aside>
 
-                <main className="flex-1 p-6 md:p-8">
-                    <div className="mx-auto max-w-6xl">
-                        <header className="mb-6 flex items-center justify-end">
-                            <div className="relative">
-                                <button
-                                    type="button"
-                                    aria-expanded={profileMenuOpen}
-                                    onClick={() => setProfileMenuOpen((open) => !open)}
-                                    className="flex items-center gap-3 rounded-full border border-white/60 bg-white/80 px-4 py-2 shadow-sm backdrop-blur-sm hover:bg-white"
-                                >
-                                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#dce8ff] text-sm font-bold text-[#23408d]">
-                                        {initials}
-                                    </div>
-                                    <span className="text-lg font-medium text-slate-800">{user.name}</span>
-                                    <ChevronDown className="h-4 w-4 text-slate-500" />
-                                </button>
-                                {profileMenuOpen && (
-                                    <div className="absolute right-0 z-10 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
-                                        <Link
-                                            href="/settings/profile"
-                                            className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-                                        >
-                                            Profile settings
-                                        </Link>
-                                        <Link
-                                            href="/settings/appearance"
-                                            className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
-                                        >
-                                            Appearance
-                                        </Link>
-                                        <Link
-                                            href="/logout"
-                                            method="post"
-                                            as="button"
-                                            className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                                        >
-                                            Logout
-                                        </Link>
-                                    </div>
-                                )}
+                <main className="min-w-0 flex-1 p-3 sm:p-5 xl:p-6">
+                    <div className="mx-auto max-w-[1680px]">
+                        <header className="sticky top-0 z-20 mb-6 flex items-center gap-3 bg-[#f4f7fc]/95 py-1 backdrop-blur">
+                            <label className="relative max-w-xl min-w-0 flex-1">
+                                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                <input
+                                    type="search"
+                                    aria-label="Search tickets"
+                                    value={searchQuery}
+                                    onChange={(event) => setSearchQuery(event.target.value)}
+                                    placeholder="Search tickets, employees, or departments..."
+                                    className="h-10 w-full rounded-xl border border-[#dce4f1] bg-white pr-4 pl-10 text-sm text-slate-800 shadow-sm transition outline-none placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
+                                />
+                            </label>
+
+                            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+                                <span aria-label="Notifications" role="img" className="relative rounded-xl p-2 text-slate-500">
+                                    <Bell className="h-5 w-5" />
+                                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[#f4f7fc]" />
+                                </span>
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        aria-expanded={profileMenuOpen}
+                                        onClick={() => setProfileMenuOpen((open) => !open)}
+                                        className="flex items-center gap-2 rounded-full border border-[#e1e8f3] bg-white px-2.5 py-1.5 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 sm:gap-2.5 sm:px-3"
+                                    >
+                                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#dce8ff] text-xs font-bold text-[#23408d]">
+                                            {initials}
+                                        </div>
+                                        <span className="hidden max-w-32 truncate text-sm font-semibold text-slate-700 sm:block">{user.name}</span>
+                                        <ChevronDown className="h-4 w-4 text-slate-500" />
+                                    </button>
+                                    {profileMenuOpen && (
+                                        <div className="absolute right-0 z-10 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+                                            <Link
+                                                href="/settings/profile"
+                                                className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                                            >
+                                                Profile settings
+                                            </Link>
+                                            <Link
+                                                href="/settings/appearance"
+                                                className="block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                                            >
+                                                Appearance
+                                            </Link>
+                                            <Link
+                                                href="/logout"
+                                                method="post"
+                                                as="button"
+                                                className="block w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                                            >
+                                                Logout
+                                            </Link>
+                                        </div>
+                                    )}
+                                </div>
                             </div>
                         </header>
 
                         {activePage === 'Dashboard' ? (
                             <>
-                                <section className="mb-8 rounded-[28px] bg-[#dfeaf7] p-6 shadow-[0_18px_30px_rgba(69,109,173,0.10)]">
-                                    <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-                                        <div>
-                                            <h1 className="text-4xl font-bold tracking-tight text-slate-800">
-                                                Welcome back, {user.name.split(/\s+/)[0]}!
-                                            </h1>
-                                            <p className="mt-3 text-2xl text-slate-600">Here&apos;s a quick overview of your IT support tickets.</p>
-                                        </div>
-
-                                        <div className="relative flex h-36 w-full items-center justify-center lg:w-[270px]">
-                                            <div className="absolute top-5 left-6 h-20 w-20 rounded-full bg-[#b7c9ee]/80 blur-2xl" />
-                                            <div className="absolute top-12 right-0 h-20 w-20 rounded-full bg-[#dfe9fb] blur-2xl" />
-                                            <div className="relative flex h-28 w-40 items-center justify-center rounded-[24px] border-[8px] border-[#3b5ea7] bg-[#cfe0ff] shadow-[0_16px_30px_rgba(59,94,167,0.18)]">
-                                                <div className="absolute top-2 left-4 h-3 w-3 rounded-full bg-white/70" />
-                                                <div className="absolute top-3 right-3 h-2.5 w-2.5 rounded-full bg-[#3b5ea7]/60" />
-                                                <div className="absolute bottom-3 left-1/2 h-2 w-16 -translate-x-1/2 rounded-full bg-[#4b6fb7]" />
-                                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f7f9ff] text-[#2d4d8f] shadow-inner">
-                                                    <Wrench className="h-5 w-5" />
-                                                </div>
-                                            </div>
-                                        </div>
+                                <section className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                                    <div>
+                                        <p className="mb-1 text-xs font-bold tracking-[0.18em] text-blue-600 uppercase">IT Helpdesk</p>
+                                        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Dashboard</h1>
+                                        <p className="mt-1 text-sm text-slate-500">Overview of your support tickets.</p>
                                     </div>
+                                    <p className="text-xs font-medium text-slate-500">
+                                        Welcome, <span className="text-slate-700">{user.name}</span>
+                                    </p>
                                 </section>
 
-                                <section className="mb-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setActivePage('My Tickets');
-                                            setTicketFilter('All');
-                                        }}
-                                        className="rounded-[22px] border border-[#dfe9fd] bg-[#f4f7ff] p-5 text-left shadow-sm transition hover:bg-[#eaf0ff] hover:shadow-md"
-                                    >
-                                        <div className="mb-4 flex items-center gap-3">
-                                            <div className="rounded-xl bg-[#dfe8ff] p-3 text-[#2f4d93]">
-                                                <Ticket className="h-7 w-7" />
-                                            </div>
-                                            <span className="text-5xl font-semibold text-slate-800">{ticketStats.total}</span>
-                                        </div>
-                                        <div className="text-xl font-medium text-slate-600">Total Tickets</div>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setActivePage('My Tickets');
-                                            setTicketFilter('Open');
-                                        }}
-                                        className="rounded-[22px] border border-[#dfe9fd] bg-[#f4f7ff] p-5 text-left shadow-sm transition hover:bg-[#eaf0ff] hover:shadow-md"
-                                    >
-                                        <div className="mb-4 flex items-center gap-3">
-                                            <div className="rounded-xl bg-[#dfe8ff] p-3 text-[#2f4d93]">
-                                                <Clock3 className="h-7 w-7" />
-                                            </div>
-                                            <span className="text-5xl font-semibold text-slate-800">{ticketStats.open}</span>
-                                        </div>
-                                        <div className="text-xl font-medium text-slate-600">Open</div>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setActivePage('My Tickets');
-                                            setTicketFilter('Resolved');
-                                        }}
-                                        className="rounded-[22px] border border-[#dfe9fd] bg-[#f4f7ff] p-5 text-left shadow-sm transition hover:bg-[#eaf0ff] hover:shadow-md"
-                                    >
-                                        <div className="mb-4 flex items-center gap-3">
-                                            <div className="rounded-xl bg-[#dff5e9] p-3 text-[#1d7d58]">
-                                                <CheckCircle2 className="h-7 w-7" />
-                                            </div>
-                                            <span className="text-5xl font-semibold text-slate-800">{ticketStats.resolved}</span>
-                                        </div>
-                                        <div className="text-xl font-medium text-slate-600">Resolved</div>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setActivePage('My Tickets');
-                                            setTicketFilter('High Priority');
-                                        }}
-                                        className="rounded-[22px] border border-[#dfe9fd] bg-[#f4f7ff] p-5 text-left shadow-sm transition hover:bg-[#eaf0ff] hover:shadow-md"
-                                    >
-                                        <div className="mb-4 flex items-center gap-3">
-                                            <div className="rounded-xl bg-[#ffe2df] p-3 text-[#c64242]">
-                                                <CircleAlert className="h-7 w-7" />
-                                            </div>
-                                            <span className="text-5xl font-semibold text-slate-800">{ticketStats.highPriority}</span>
-                                        </div>
-                                        <div className="text-xl font-medium text-slate-600">High Priority</div>
-                                    </button>
-                                </section>
-
-                                <section className="rounded-[26px] border border-[#dbe4f4] bg-white/80 p-5 shadow-[0_14px_28px_rgba(80,109,160,0.08)] backdrop-blur-sm">
-                                    <div className="mb-5 flex items-center justify-between">
-                                        <div className="flex items-center gap-3">
-                                            <div className="rounded-lg bg-[#eef4ff] p-2 text-[#2d4d8f]">
-                                                <Ticket className="h-5 w-5" />
-                                            </div>
-                                            <h2 className="text-3xl font-bold text-slate-800">Recent Tickets</h2>
-                                        </div>
+                                <section className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4">
+                                    {statCards.map(({ label, value, icon: Icon, tone, filter }) => (
                                         <button
+                                            key={label}
                                             type="button"
                                             onClick={() => {
-                                                setActivePage('My Tickets');
-                                                setTicketFilter('All');
+                                                setTicketFilter(filter);
+                                                setSelectedTicketId(null);
+                                                setActivePage('Tickets');
                                             }}
-                                            className="text-lg font-medium text-[#2a4d92] hover:underline"
+                                            className="rounded-2xl border border-[#e1e8f3] bg-white p-4 text-left shadow-[0_3px_12px_rgba(28,55,100,0.04)] transition hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md sm:p-5"
                                         >
-                                            View All →
+                                            <div className="flex items-center justify-between">
+                                                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}>
+                                                    <Icon className="h-5 w-5" />
+                                                </span>
+                                                <span className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{value}</span>
+                                            </div>
+                                            <p className="mt-3 text-xs font-medium text-slate-500 sm:text-sm">{label}</p>
                                         </button>
-                                    </div>
-
-                                    <div className="overflow-hidden rounded-xl border border-[#dfe8f5]">
-                                        <table className="min-w-full divide-y divide-[#dfe8f5] bg-white">
-                                            <thead className="bg-[#f5f8ff] text-left text-lg font-semibold text-slate-700">
-                                                <tr>
-                                                    <th className="px-4 py-4">#</th>
-                                                    <th className="px-4 py-4">Issue Category</th>
-                                                    <th className="px-4 py-4">Priority</th>
-                                                    <th className="px-4 py-4">Status</th>
-                                                    <th className="px-4 py-4">Created At</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-[#edf2fb] text-base text-slate-700">
-                                                {recentTickets.map((ticket) => (
-                                                    <tr
-                                                        key={ticket.id}
-                                                        role="button"
-                                                        tabIndex={0}
-                                                        onClick={() => {
-                                                            setActivePage('My Tickets');
-                                                            openTicket(ticket);
-                                                        }}
-                                                        onKeyDown={(event) => {
-                                                            if (event.key === 'Enter' || event.key === ' ') {
-                                                                event.preventDefault();
-                                                                setActivePage('My Tickets');
-                                                                openTicket(ticket);
-                                                            }
-                                                        }}
-                                                        className="cursor-pointer bg-white hover:bg-[#f9fbff]"
-                                                    >
-                                                        <td className="px-4 py-4 font-medium">{ticket.id}</td>
-                                                        <td className="px-4 py-4">{ticket.category}</td>
-                                                        <td className="px-4 py-4">
-                                                            <span
-                                                                className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold ${priorityStyles[ticket.priority]}`}
-                                                            >
-                                                                {ticket.priority}
-                                                            </span>
-                                                        </td>
-                                                        <td className="px-4 py-4">
-                                                            <span
-                                                                className={`inline-flex rounded-full px-3 py-1 text-sm font-semibold ${statusStyles[ticket.status]}`}
-                                                            >
-                                                                {ticket.status}
-                                                            </span>
-                                                        </td>
-                                                        <td className="px-4 py-4">{ticket.createdAt}</td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                    ))}
                                 </section>
+
+                                <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+                                    <section className="min-w-0 overflow-hidden rounded-2xl border border-[#e1e8f3] bg-white shadow-[0_3px_16px_rgba(28,55,100,0.05)]">
+                                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
+                                            <div>
+                                                <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                                                    <Ticket className="h-4 w-4 text-blue-600" />
+                                                    Support Tickets
+                                                </h2>
+                                                <p className="mt-1 text-xs text-slate-500">
+                                                    Showing {visibleTickets.length} of {allTickets.length} tickets
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setAddTicketOpen(true)}
+                                                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-100"
+                                            >
+                                                <Plus className="h-4 w-4" />
+                                                New Ticket
+                                            </button>
+                                        </div>
+
+                                        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-100 px-4 py-3 sm:px-5">
+                                            {(['All', 'Open', 'In Progress', 'Resolved', 'Closed', 'High Priority'] as TicketFilter[]).map(
+                                                (filter) => {
+                                                    const count =
+                                                        filter === 'All'
+                                                            ? allTickets.length
+                                                            : filter === 'High Priority'
+                                                              ? allTickets.filter((ticket) => ticket.priority === 'High').length
+                                                              : allTickets.filter((ticket) => ticket.status === filter).length;
+
+                                                    return (
+                                                        <button
+                                                            key={filter}
+                                                            type="button"
+                                                            onClick={() => setTicketFilter(filter)}
+                                                            className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
+                                                                ticketFilter === filter
+                                                                    ? 'bg-blue-600 text-white shadow-sm'
+                                                                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                                                            }`}
+                                                        >
+                                                            {filter} <span className="ml-1 opacity-70">{count}</span>
+                                                        </button>
+                                                    );
+                                                },
+                                            )}
+                                        </div>
+
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full min-w-[720px] text-left text-xs">
+                                                <thead className="bg-[#f8faff] text-[10px] font-bold tracking-wide text-slate-500 uppercase">
+                                                    <tr>
+                                                        <th className="px-4 py-3">Ticket</th>
+                                                        <th className="px-4 py-3">Employee</th>
+                                                        <th className="px-4 py-3">Department</th>
+                                                        <th className="px-4 py-3">Priority</th>
+                                                        <th className="px-4 py-3">Status</th>
+                                                        <th className="px-4 py-3">Created</th>
+                                                        <th className="px-4 py-3 text-right">Action</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100">
+                                                    {visibleTickets.slice(0, 8).map((ticket) => (
+                                                        <tr
+                                                            key={ticket.id}
+                                                            role="button"
+                                                            tabIndex={0}
+                                                            onClick={() => openTicket(ticket)}
+                                                            onKeyDown={(event) => {
+                                                                if (event.key === 'Enter' || event.key === ' ') {
+                                                                    event.preventDefault();
+                                                                    openTicket(ticket);
+                                                                }
+                                                            }}
+                                                            className={`cursor-pointer transition hover:bg-blue-50/60 ${
+                                                                dashboardTicket?.id === ticket.id ? 'bg-blue-50/70' : 'bg-white'
+                                                            }`}
+                                                        >
+                                                            <td className="px-4 py-3 font-bold text-slate-800">#{ticket.id}</td>
+                                                            <td className="px-4 py-3">
+                                                                <span className="block max-w-32 truncate font-semibold text-slate-700">
+                                                                    {ticket.employee ?? 'Unknown employee'}
+                                                                </span>
+                                                                <span className="mt-0.5 block max-w-40 truncate text-[10px] text-slate-400">
+                                                                    {ticket.category}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-4 py-3 text-slate-600">{ticket.department ?? '—'}</td>
+                                                            <td className="px-4 py-3">
+                                                                <span
+                                                                    className={`rounded-full px-2 py-1 text-[10px] font-bold ${priorityStyles[ticket.priority] ?? 'bg-slate-100 text-slate-600'}`}
+                                                                >
+                                                                    {ticket.priority}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-4 py-3">
+                                                                <span
+                                                                    className={`rounded-full px-2 py-1 text-[10px] font-bold ${statusStyles[ticket.status] ?? 'bg-slate-100 text-slate-600'}`}
+                                                                >
+                                                                    {ticket.status}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-4 py-3 whitespace-nowrap text-slate-500">{ticket.createdAt ?? '—'}</td>
+                                                            <td className="px-4 py-3 text-right">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={(event) => {
+                                                                        event.stopPropagation();
+                                                                        openTicket(ticket);
+                                                                    }}
+                                                                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold text-blue-600 hover:bg-blue-100"
+                                                                >
+                                                                    View <ChevronRight className="h-3.5 w-3.5" />
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                            {visibleTickets.length === 0 && (
+                                                <p className="px-4 py-10 text-center text-sm text-slate-500">
+                                                    {searchQuery ? 'No tickets match your search.' : 'No tickets in this view yet.'}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </section>
+
+                                    <aside className="overflow-hidden rounded-2xl border border-[#e1e8f3] bg-white shadow-[0_3px_16px_rgba(28,55,100,0.05)]">
+                                        {dashboardTicket ? (
+                                            <>
+                                                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-4">
+                                                    <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                                                        <Ticket className="h-4 w-4 text-blue-600" />
+                                                        Ticket Details
+                                                    </h2>
+                                                    {selectedTicketId !== null && (
+                                                        <button
+                                                            type="button"
+                                                            aria-label="Clear selected ticket"
+                                                            onClick={() => setSelectedTicketId(null)}
+                                                            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                                                        >
+                                                            <X className="h-4 w-4" />
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <div className="space-y-4 p-4">
+                                                    <div className="flex items-start justify-between gap-3">
+                                                        <div>
+                                                            <p className="text-xl font-extrabold tracking-tight text-slate-900">
+                                                                #{dashboardTicket.id}
+                                                            </p>
+                                                            <p className="mt-1 text-sm font-semibold text-slate-800">{dashboardTicket.category}</p>
+                                                        </div>
+                                                        <span
+                                                            className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${priorityStyles[dashboardTicket.priority] ?? 'bg-slate-100 text-slate-600'}`}
+                                                        >
+                                                            {dashboardTicket.priority} Priority
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="grid grid-cols-3 gap-2">
+                                                        {(['Open', 'In Progress', 'Resolved'] as const).map((stage, index) => {
+                                                            const currentStage =
+                                                                dashboardTicket.status === 'Closed'
+                                                                    ? 2
+                                                                    : ['Open', 'In Progress', 'Resolved'].indexOf(dashboardTicket.status);
+                                                            const completed = index <= currentStage;
+
+                                                            return (
+                                                                <div key={stage} className="text-center">
+                                                                    <div
+                                                                        className={`mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full ${
+                                                                            completed ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-400'
+                                                                        }`}
+                                                                    >
+                                                                        <CheckCircle2 className="h-3.5 w-3.5" />
+                                                                    </div>
+                                                                    <span className="text-[9px] font-medium text-slate-500">{stage}</span>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+
+                                                    <div className="rounded-xl bg-[#f7f9fd] p-3">
+                                                        <h3 className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold tracking-wide text-slate-500 uppercase">
+                                                            <Ticket className="h-3.5 w-3.5" /> Description
+                                                        </h3>
+                                                        <p className="text-xs leading-relaxed text-slate-700">
+                                                            {dashboardTicket.description || 'No description provided.'}
+                                                        </p>
+                                                    </div>
+
+                                                    {dashboardTicket.resolutionNotes && (
+                                                        <div className="rounded-xl bg-[#f7f9fd] p-3">
+                                                            <h3 className="mb-1.5 text-[10px] font-bold tracking-wide text-slate-500 uppercase">
+                                                                Resolution Notes
+                                                            </h3>
+                                                            <p className="text-xs leading-relaxed text-slate-700">
+                                                                {dashboardTicket.resolutionNotes}
+                                                            </p>
+                                                        </div>
+                                                    )}
+
+                                                    <dl className="space-y-3 border-t border-slate-100 pt-4 text-xs">
+                                                        <div className="flex items-center gap-2.5">
+                                                            <UserRound className="h-4 w-4 shrink-0 text-slate-400" />
+                                                            <div className="min-w-0">
+                                                                <dt className="text-[10px] text-slate-400">Employee</dt>
+                                                                <dd className="truncate font-semibold text-slate-700">
+                                                                    {dashboardTicket.employee ?? 'Unknown employee'}
+                                                                </dd>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-center gap-2.5">
+                                                            <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
+                                                            <div className="min-w-0">
+                                                                <dt className="text-[10px] text-slate-400">Department</dt>
+                                                                <dd className="truncate font-semibold text-slate-700">
+                                                                    {dashboardTicket.department ?? 'Unassigned'}
+                                                                </dd>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-center gap-2.5">
+                                                            <UserCog className="h-4 w-4 shrink-0 text-slate-400" />
+                                                            <div className="min-w-0">
+                                                                <dt className="text-[10px] text-slate-400">Technician</dt>
+                                                                <dd className="truncate font-semibold text-slate-700">
+                                                                    {dashboardTicket.technician ?? 'Unassigned'}
+                                                                </dd>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-center gap-2.5">
+                                                            <CalendarDays className="h-4 w-4 shrink-0 text-slate-400" />
+                                                            <div className="min-w-0">
+                                                                <dt className="text-[10px] text-slate-400">Created</dt>
+                                                                <dd className="truncate font-semibold text-slate-700">
+                                                                    {dashboardTicket.createdAt ?? '—'}
+                                                                </dd>
+                                                            </div>
+                                                        </div>
+                                                        {dashboardTicket.resolvedAt && (
+                                                            <div className="flex items-center gap-2.5">
+                                                                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                                                                <div className="min-w-0">
+                                                                    <dt className="text-[10px] text-slate-400">Resolved at</dt>
+                                                                    <dd className="truncate font-semibold text-slate-700">
+                                                                        {dashboardTicket.resolvedAt}
+                                                                    </dd>
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </dl>
+
+                                                    {dashboardTicket.status === 'Closed' ? (
+                                                        <div className="rounded-lg bg-slate-100 px-3 py-2.5 text-[11px] font-medium text-slate-600">
+                                                            This ticket is closed. Editing is disabled.
+                                                        </div>
+                                                    ) : (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                openTicket(dashboardTicket);
+                                                                setActivePage('Tickets');
+                                                            }}
+                                                            className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700 focus:ring-4 focus:ring-blue-100"
+                                                        >
+                                                            Manage Ticket
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <div className="p-8 text-center">
+                                                <Ticket className="mx-auto h-8 w-8 text-slate-300" />
+                                                <p className="mt-3 text-sm font-semibold text-slate-700">No ticket selected</p>
+                                                <p className="mt-1 text-xs text-slate-500">Choose a ticket to view its details.</p>
+                                            </div>
+                                        )}
+                                    </aside>
+                                </div>
                             </>
                         ) : (
                             <section className="rounded-[26px] border border-[#dbe4f4] bg-white/80 p-6 shadow-[0_14px_28px_rgba(80,109,160,0.08)]">
@@ -522,11 +736,11 @@ export default function Dashboard() {
                                             </form>
                                         )}
                                     </>
-                                ) : activePage === 'My Tickets' ? (
+                                ) : activePage === 'Tickets' ? (
                                     <>
                                         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                                             <div>
-                                                <h1 className="text-3xl font-bold text-slate-800">My Tickets</h1>
+                                                <h1 className="text-3xl font-bold text-slate-800">Tickets</h1>
                                                 <p className="mt-1 text-slate-500">Showing {ticketFilter.toLowerCase()} tickets</p>
                                             </div>
                                             {ticketFilter !== 'All' && (
