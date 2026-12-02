@@ -90,8 +90,7 @@ const statusStyles: Record<string, string> = {
 };
 
 export default function Dashboard() {
-    const { auth, ticketStats, recentTickets, allTickets, employees, departments, categories, technicians } =
-        usePage<DashboardPageProps>().props;
+    const { auth, ticketStats, recentTickets, allTickets, employees, departments, categories, technicians } = usePage<DashboardPageProps>().props;
     const user = auth.user;
     const initials = user.name
         .split(/\s+/)
@@ -177,7 +176,6 @@ export default function Dashboard() {
                             </button>
                         ))}
                     </nav>
-
                 </aside>
 
                 <main className="flex-1 p-6 md:p-8">
@@ -462,7 +460,9 @@ export default function Dashboard() {
                                                             <option>Resolved</option>
                                                             <option>Closed</option>
                                                         </select>
-                                                        {updateForm.errors.ticket_status && <span className="mt-1 block text-xs text-red-600">{updateForm.errors.ticket_status}</span>}
+                                                        {updateForm.errors.ticket_status && (
+                                                            <span className="mt-1 block text-xs text-red-600">{updateForm.errors.ticket_status}</span>
+                                                        )}
                                                     </label>
                                                     <label className="block text-sm font-medium text-slate-700">
                                                         Priority
@@ -475,7 +475,11 @@ export default function Dashboard() {
                                                             <option>Medium</option>
                                                             <option>High</option>
                                                         </select>
-                                                        {updateForm.errors.priority_level && <span className="mt-1 block text-xs text-red-600">{updateForm.errors.priority_level}</span>}
+                                                        {updateForm.errors.priority_level && (
+                                                            <span className="mt-1 block text-xs text-red-600">
+                                                                {updateForm.errors.priority_level}
+                                                            </span>
+                                                        )}
                                                     </label>
                                                     <label className="block text-sm font-medium text-slate-700">
                                                         Assigned technician
@@ -485,9 +489,15 @@ export default function Dashboard() {
                                                             className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal"
                                                         >
                                                             <option value="">Unassigned</option>
-                                                            {technicians.map((technician) => <option key={technician.id} value={technician.id}>{technician.name}</option>)}
+                                                            {technicians.map((technician) => (
+                                                                <option key={technician.id} value={technician.id}>
+                                                                    {technician.name}
+                                                                </option>
+                                                            ))}
                                                         </select>
-                                                        {updateForm.errors.technician_id && <span className="mt-1 block text-xs text-red-600">{updateForm.errors.technician_id}</span>}
+                                                        {updateForm.errors.technician_id && (
+                                                            <span className="mt-1 block text-xs text-red-600">{updateForm.errors.technician_id}</span>
+                                                        )}
                                                     </label>
                                                 </div>
                                                 <label className="block text-sm font-medium text-slate-700">
@@ -498,7 +508,9 @@ export default function Dashboard() {
                                                         rows={3}
                                                         className="mt-1.5 block w-full resize-y rounded-lg border border-slate-300 px-3 py-2.5 font-normal"
                                                     />
-                                                    {updateForm.errors.resolution_notes && <span className="mt-1 block text-xs text-red-600">{updateForm.errors.resolution_notes}</span>}
+                                                    {updateForm.errors.resolution_notes && (
+                                                        <span className="mt-1 block text-xs text-red-600">{updateForm.errors.resolution_notes}</span>
+                                                    )}
                                                 </label>
                                                 <button
                                                     type="submit"
@@ -672,7 +684,9 @@ export default function Dashboard() {
                     >
                         <div className="mb-6 flex items-start justify-between gap-4">
                             <div>
-                                <h2 id="add-ticket-title" className="text-2xl font-bold text-slate-800">Create support ticket</h2>
+                                <h2 id="add-ticket-title" className="text-2xl font-bold text-slate-800">
+                                    Create support ticket
+                                </h2>
                                 <p className="mt-1 text-sm text-slate-500">Describe the issue and choose who reported it.</p>
                             </div>
                             <button
@@ -714,11 +728,14 @@ export default function Dashboard() {
                                         <option value="">Select employee</option>
                                         {employees.map((employee) => (
                                             <option key={employee.id} value={employee.id}>
-                                                {employee.name}{employee.department ? ` · ${employee.department}` : ''}
+                                                {employee.name}
+                                                {employee.department ? ` · ${employee.department}` : ''}
                                             </option>
                                         ))}
                                     </select>
-                                    {ticketForm.errors.employee_id && <span className="mt-1 block text-xs text-red-600">{ticketForm.errors.employee_id}</span>}
+                                    {ticketForm.errors.employee_id && (
+                                        <span className="mt-1 block text-xs text-red-600">{ticketForm.errors.employee_id}</span>
+                                    )}
                                 </label>
                                 <label className="block text-sm font-medium text-slate-700">
                                     Issue category
@@ -729,9 +746,15 @@ export default function Dashboard() {
                                         required
                                     >
                                         <option value="">Select category</option>
-                                        {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                                        {categories.map((category) => (
+                                            <option key={category.id} value={category.id}>
+                                                {category.name}
+                                            </option>
+                                        ))}
                                     </select>
-                                    {ticketForm.errors.category_id && <span className="mt-1 block text-xs text-red-600">{ticketForm.errors.category_id}</span>}
+                                    {ticketForm.errors.category_id && (
+                                        <span className="mt-1 block text-xs text-red-600">{ticketForm.errors.category_id}</span>
+                                    )}
                                 </label>
                                 <label className="block text-sm font-medium text-slate-700">
                                     Priority
@@ -754,7 +777,11 @@ export default function Dashboard() {
                                         className="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal"
                                     >
                                         <option value="">Unassigned</option>
-                                        {technicians.map((technician) => <option key={technician.id} value={technician.id}>{technician.name}</option>)}
+                                        {technicians.map((technician) => (
+                                            <option key={technician.id} value={technician.id}>
+                                                {technician.name}
+                                            </option>
+                                        ))}
                                     </select>
                                 </label>
                             </div>
@@ -767,7 +794,9 @@ export default function Dashboard() {
                                     className="mt-1.5 block w-full resize-y rounded-lg border border-slate-300 px-3 py-2.5 font-normal"
                                     required
                                 />
-                                {ticketForm.errors.ticket_description && <span className="mt-1 block text-xs text-red-600">{ticketForm.errors.ticket_description}</span>}
+                                {ticketForm.errors.ticket_description && (
+                                    <span className="mt-1 block text-xs text-red-600">{ticketForm.errors.ticket_description}</span>
+                                )}
                             </label>
                             <div className="flex justify-end gap-3 pt-2">
                                 <button
@@ -799,7 +828,9 @@ export default function Dashboard() {
                     >
                         <div className="mb-6 flex items-start justify-between gap-4">
                             <div>
-                                <h2 id="add-employee-title" className="text-2xl font-bold text-slate-800">Add employee</h2>
+                                <h2 id="add-employee-title" className="text-2xl font-bold text-slate-800">
+                                    Add employee
+                                </h2>
                                 <p className="mt-1 text-sm text-slate-500">Enter the employee name and department.</p>
                             </div>
                             <button
@@ -851,7 +882,9 @@ export default function Dashboard() {
                                 >
                                     <option value="">Select department</option>
                                     {departments.map((department) => (
-                                        <option key={department.id} value={department.id}>{department.name}</option>
+                                        <option key={department.id} value={department.id}>
+                                            {department.name}
+                                        </option>
                                     ))}
                                 </select>
                                 {employeeForm.errors.department_id && (
@@ -888,7 +921,9 @@ export default function Dashboard() {
                     >
                         <div className="mb-6 flex items-start justify-between gap-4">
                             <div>
-                                <h2 id="add-technician-title" className="text-2xl font-bold text-slate-800">Add technician</h2>
+                                <h2 id="add-technician-title" className="text-2xl font-bold text-slate-800">
+                                    Add technician
+                                </h2>
                                 <p className="mt-1 text-sm text-slate-500">Enter the technician name.</p>
                             </div>
                             <button
